@@ -32,7 +32,7 @@ README, architecture and deployment docs.
 
 | What | How | Result |
 |---|---|---|
-| Backend tests | `pytest --cov=app` against PostgreSQL 16 | 152 passed, 96 % coverage (2026-12-13) |
+| Backend tests | `pytest --cov=app` against PostgreSQL 16 | 157 passed, 96 % coverage (2026-12-13) |
 | Lint | `ruff check .` / `ruff format --check .` | clean |
 | Migrations | `alembic upgrade head` + `alembic check` on PostgreSQL 16 | OK, no drift |
 | Frontend types/build | `tsc -b` and `vite build` | OK |
@@ -93,3 +93,11 @@ statuses match the stored checks under the worker's rules, dashboard average ava
 the mean computed from the checks, demo services are read-only / never claimed by the scheduler /
 never public, `remove` leaves real services, their checks and other accounts untouched, CLI
 confirmation). Frontend: `tsc -b` and `vite build` pass; there are no automated frontend tests.
+
+## Vercel deployment preparation (2026-12-13)
+
+`frontend/vercel.json` (SPA rewrite, Vite build), `frontend/.env.example` (`VITE_API_URL`), clearer
+error when the API base URL is wrong, `DATABASE_URL` scheme normalised to `postgresql+psycopg://`,
+`CORS_ORIGINS` trailing slashes ignored, `rediss://` broker TLS for Celery, Dockerfile listens on
+`$PORT`. Guide: `docs/DEPLOY_VERCEL.md`. Verified locally: cross-origin build + CORS + login request
+through preflight, combined `worker -B`. Not verified: Vercel itself, Docker image build, TLS Redis.

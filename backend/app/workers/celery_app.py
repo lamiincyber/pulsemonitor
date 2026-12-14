@@ -5,12 +5,23 @@
   few seconds; it never talks to the monitored URLs itself.
 """
 
+import ssl
+from urllib.parse import urlsplit
+
 from celery import Celery
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
 configure_logging()
+
+
+def broker_ssl_options(redis_url: str) -> dict | None:
+    """TLS options for a ``rediss://`` broker URL (certificates verified), else ``None``."""
+    if urlsplit(redis_url).scheme == "rediss":
+        return {"ssl_cert_reqs": ssl.CERT_REQUIRED}
+    return None
+
 
 settings = get_settings()
 
@@ -31,6 +42,9 @@ celery_app.conf.update(
         "app.workers.tasks.purge_old_checks": {"queue": "scheduler"},
         "app.workers.tasks.run_service_check": {"queue": "checks"},
     },
+    # Hosted Redis (Upstash, Render, Railway…) is usually TLS: a ``rediss://`` URL. Celery needs
+    # the SSL options spelled out; certificates are verified.
+    broker_use_ssl=broker_ssl_options(settings.redis_url),
     beat_schedule={
         "dispatch-due-checks": {
             "task": "app.workers.tasks.dispatch_due_checks",

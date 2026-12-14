@@ -55,7 +55,7 @@ Desenvolvido por Emily Lamin.
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
-![Testes](https://img.shields.io/badge/testes-152%20passando-22C55E)
+![Testes](https://img.shields.io/badge/testes-157%20passando-22C55E)
 ![Cobertura](https://img.shields.io/badge/cobertura-96%25-22C55E)
 
 ![Dashboard](docs/screenshots/dashboard.jpg)
@@ -398,6 +398,12 @@ Abra a pasta do projeto no VS Code, aperte **Cmd+Shift+P → Tasks: Run Task** e
 cada processo (API, Worker, Beat e Frontend). Há também tarefas para os testes, as migrações, o
 diagnóstico e os dados demonstrativos.
 
+### Na internet (Vercel + backend hospedado)
+
+O frontend pode ficar na Vercel (`frontend/vercel.json` já configura as rotas), mas a API, o Worker,
+o PostgreSQL e o Redis precisam de hospedagem própria. Passo a passo, variáveis e limitações em
+[docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
+
 ## Dados demonstrativos
 
 Um script de seed preenche uma conta com **10 serviços demonstrativos e 30 dias de histórico**, para
@@ -448,7 +454,7 @@ pytest --cov=app
 ruff check . && ruff format --check .
 ```
 
-Resultado atual: **152 testes passando, 96 % de cobertura de linhas.** Áreas cobertas: cadastro,
+Resultado atual: **157 testes passando, 96 % de cobertura de linhas.** Áreas cobertas: cadastro,
 login e validação de token, troca/redefinição de senha, limite de requisições, CRUD e validação de
 serviços, proteção SSRF (faixas privadas, formas IPv6, respostas de DNS, redirecionamentos),
 classificação das verificações (sucesso, status inesperado, timeout, erro de conexão, loop de

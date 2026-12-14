@@ -42,11 +42,22 @@ class Settings(BaseSettings):
     check_retention_days: int = 90
     monitor_user_agent: str = "PulseMonitor/1.0 (+uptime-check)"
 
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def use_psycopg_driver(cls, value: str) -> str:
+        """Hosted PostgreSQL providers hand out ``postgres://`` or ``postgresql://`` URLs; this
+        project's SQLAlchemy engine needs the psycopg 3 driver, so the scheme is normalised."""
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value.removeprefix(prefix)
+        return value
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def split_origins(cls, value: object) -> object:
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
+            # A trailing slash never matches the browser's Origin header, so it is dropped.
+            return [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
         return value
 
 

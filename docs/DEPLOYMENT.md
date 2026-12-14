@@ -27,7 +27,7 @@
 | PostgreSQL | Neon, Supabase, Render PostgreSQL, Railway |
 | Redis (≥ 6.2) | Upstash, Render Key Value, Railway |
 | API + worker + beat | Render / Railway / Fly.io — three processes from `backend/Dockerfile`, overriding the command for worker and beat |
-| Frontend | Vercel / Netlify / Cloudflare Pages with `VITE_API_URL=https://api.your.domain/api` |
+| Frontend | Vercel / Netlify / Cloudflare Pages with `VITE_API_URL=https://api.your.domain/api` — Vercel step by step (Portuguese): [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md) |
 
 When frontend and API are on different origins, add the frontend origin to `CORS_ORIGINS`.
 

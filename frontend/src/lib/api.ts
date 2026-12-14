@@ -8,8 +8,24 @@ export const tokenStorage = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+/**
+ * Base URL of the backend API.
+ * - Development: unset → "/api", proxied by the Vite dev server (vite.config.ts).
+ * - Docker: unset → "/api", proxied by Nginx (nginx.conf).
+ * - Vercel or any host without a proxy: VITE_API_URL=https://<backend-host>/api (build-time).
+ * An empty value counts as unset, and a trailing slash is ignored.
+ */
+export const API_BASE_URL = (import.meta.env.VITE_API_URL?.trim() || "/api").replace(/\/+$/, "");
+
+if (import.meta.env.PROD && API_BASE_URL === "/api" && !import.meta.env.VITE_API_URL) {
+  console.warn(
+    "[PulseMonitor] VITE_API_URL não definida: as chamadas vão para /api neste mesmo domínio. " +
+      "Isso só funciona com um proxy (Nginx/Docker). Na Vercel, defina VITE_API_URL e faça um novo deploy.",
+  );
+}
+
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "/api",
+  baseURL: API_BASE_URL,
   timeout: 40_000,
 });
 
@@ -43,7 +59,12 @@ interface ApiErrorBody {
 export function getErrorMessage(error: unknown, fallback = "Algo deu errado. Tente novamente."): string {
   if (axios.isAxiosError<ApiErrorBody>(error)) {
     if (!error.response) return "Não foi possível conectar ao servidor.";
-    return error.response.data?.error?.message ?? fallback;
+    const message = error.response.data?.error?.message;
+    if (message) return message;
+    // A 404 without the API's error envelope comes from the host (e.g. Vercel), not from the API:
+    // the frontend is calling the wrong address.
+    if (error.response.status === 404) return "Servidor da API não encontrado. Verifique a configuração VITE_API_URL.";
+    return fallback;
   }
   return fallback;
 }
