@@ -3,7 +3,8 @@
     TARGET_DATABASE_URL=... python -m app.transfer --email voce@empresa.com [--without-demo]
 
 Source: DATABASE_URL from backend/.env (your local database).
-Target: TARGET_DATABASE_URL (e.g. the Neon database used on Vercel). It is never printed.
+Target: TARGET_DATABASE_URL (e.g. the Neon database used on Vercel): a URL or a whole pasted
+``.env`` block, such as Neon's "Copy Snippet". It is never printed.
 
 Safe by design: the target only receives INSERTs (``ON CONFLICT DO NOTHING``). Nothing is
 updated or deleted in either database, so running it twice changes nothing the second time.
@@ -40,6 +41,23 @@ def _normalize(url: str) -> str:
         if url.startswith(prefix):
             return "postgresql+psycopg://" + url[len(prefix) :]
     return url
+
+
+def _target_url(raw: str) -> str:
+    """Accept a bare URL or a pasted ``.env`` block (e.g. Neon's "Copy Snippet")."""
+    raw = raw.strip()
+    if "\n" not in raw and not raw.split("=", 1)[0].isupper():
+        return raw
+    values = {}
+    for line in raw.splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and not key.startswith("#"):
+            values[key.strip()] = value.strip().strip("'\"")
+    # The direct (unpooled) connection suits a bulk copy best.
+    for key in ("DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING", "DATABASE_URL"):
+        if values.get(key):
+            return values[key]
+    return ""
 
 
 def _revision(engine: Engine) -> str | None:
@@ -132,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    target_url = os.environ.get("TARGET_DATABASE_URL", "").strip()
+    target_url = _target_url(os.environ.get("TARGET_DATABASE_URL", ""))
     if not target_url:
         print("Defina TARGET_DATABASE_URL com o endereço do banco de destino.", file=sys.stderr)
         return 2

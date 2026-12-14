@@ -55,8 +55,8 @@ sobrescreve com o IP real do cliente) para os limites por IP.
 ### Levar uma conta do banco local para o banco da internet
 
 O banco da Vercel começa vazio. Para usar lá uma conta que já existe no seu Mac (com a mesma
-senha, os serviços, o histórico e os incidentes), copie o endereço de conexão do Neon para a
-área de transferência e rode, dentro de `backend/`:
+senha, os serviços, o histórico e os incidentes), abra o banco Neon em Vercel → Storage, clique
+em **Copy Snippet** na aba `.env.local` e rode, dentro de `backend/`:
 
 ```bash
 TARGET_DATABASE_URL="$(pbpaste)" ../.venv/bin/python -m app.transfer --email voce@empresa.com
