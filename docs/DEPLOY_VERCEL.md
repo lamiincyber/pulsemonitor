@@ -52,6 +52,20 @@ Variáveis de ambiente do projeto do backend:
 A Vercel define `VERCEL=1` sozinha. Com isso, a API usa o `X-Forwarded-For` (que a Vercel
 sobrescreve com o IP real do cliente) para os limites por IP.
 
+### Levar uma conta do banco local para o banco da internet
+
+O banco da Vercel começa vazio. Para usar lá uma conta que já existe no seu Mac (com a mesma
+senha, os serviços, o histórico e os incidentes), copie o endereço de conexão do Neon para a
+área de transferência e rode, dentro de `backend/`:
+
+```bash
+TARGET_DATABASE_URL="$(pbpaste)" ../.venv/bin/python -m app.transfer --email voce@empresa.com
+```
+
+O comando só **insere** dados no destino e nunca altera nem apaga nada em nenhum dos bancos.
+Rodar duas vezes não duplica nada. Use `--without-demo` para não levar os serviços
+demonstrativos. Se o site já tiver outra conta com o mesmo e-mail, o comando para sem mudar nada.
+
 ## 1. Por que aparecia "The page could not be found"
 
 O frontend usa rotas no navegador (`/login`, `/services/…`, `/status/…`). Ao abrir uma dessas URLs
