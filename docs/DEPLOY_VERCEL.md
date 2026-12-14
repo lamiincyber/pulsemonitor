@@ -18,6 +18,40 @@ Os nomes dos provedores acima são exemplos. Confira os planos, limites e preço
 
 ---
 
+## Opção gratuita: backend também na Vercel
+
+O backend também pode rodar na Vercel (plano Hobby), com o PostgreSQL e o Redis criados pelo
+Marketplace da Vercel (Neon e Upstash, ambos com plano gratuito). A diferença está no monitoramento
+automático:
+
+- A Vercel não mantém o Worker e o Beat do Celery rodando. No lugar deles, um **Schedule** da
+  Vercel chama `POST /api/internal/run-due-checks` a cada 15 minutos (o mínimo do plano Hobby,
+  com até 15 minutos de variação). Essa rota roda as mesmas regras do worker e exige
+  `Authorization: Bearer <CRON_SECRET>`.
+- Na prática, cada serviço é verificado **a cada ~15–30 minutos**, não a cada 15 segundos.
+  O botão "Verificar agora" continua instantâneo.
+- O Schedules está em beta, e o plano Hobby permite até 5.000 execuções por mês. A cada
+  15 minutos são cerca de 2.900 por mês.
+
+Configuração do projeto do backend na Vercel:
+
+| Item | Valor |
+|---|---|
+| Root Directory | `backend` |
+| Framework | FastAPI (detectado por `pyproject.toml` → `[tool.vercel] entrypoint = "app.main:app"`) |
+| Build | `python -m alembic upgrade head`, roda a cada deploy (`[tool.vercel.scripts]`) |
+| Schedule | `backend/vercel.json` (`*/15 * * * *` → `/api/internal/run-due-checks`) |
+
+Variáveis de ambiente do projeto do backend:
+- `DATABASE_URL` e `REDIS_URL`: com o mesmo nome, ou copiadas das variáveis que as integrações
+  Neon e Upstash criarem.
+- `JWT_SECRET_KEY`, `ENVIRONMENT=production`, `CORS_ORIGINS` e `FRONTEND_URL`: como na tabela
+  da seção 4.
+- **`CRON_SECRET`**: texto aleatório com 16 ou mais letras e números.
+
+A Vercel define `VERCEL=1` sozinha. Com isso, a API usa o `X-Forwarded-For` (que a Vercel
+sobrescreve com o IP real do cliente) para os limites por IP.
+
 ## 1. Por que aparecia "The page could not be found"
 
 O frontend usa rotas no navegador (`/login`, `/services/…`, `/status/…`). Ao abrir uma dessas URLs

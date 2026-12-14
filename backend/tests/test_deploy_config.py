@@ -37,3 +37,18 @@ def test_rediss_broker_gets_verified_tls():
         "ssl_cert_reqs": ssl.CERT_REQUIRED
     }
     assert broker_ssl_options("redis://localhost:6379/0") is None
+
+
+def test_pyproject_dependencies_match_requirements():
+    """Vercel installs from pyproject.toml, Docker from requirements.txt: same pins in both."""
+    import tomllib
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    pinned = {
+        line.strip()
+        for line in (root / "requirements.txt").read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+    declared = set(tomllib.loads((root / "pyproject.toml").read_text())["project"]["dependencies"])
+    assert declared == pinned

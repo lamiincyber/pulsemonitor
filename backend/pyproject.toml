@@ -2,6 +2,31 @@
 name = "pulsemonitor-backend"
 version = "1.0.0"
 requires-python = ">=3.12"
+# Same pins as requirements.txt (kept in sync by tests/test_deploy_config.py). Vercel's Python
+# builder reads this file; Docker and local installs use requirements.txt.
+dependencies = [
+    "fastapi==0.168.0",
+    "uvicorn[standard]==0.56.0",
+    "sqlalchemy==2.1.10",
+    "psycopg[binary]==3.3.10",
+    "alembic==1.20.1",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "email-validator==2.4.0",
+    "httpx==0.29.0",
+    "pyjwt==2.15.1",
+    "pwdlib[argon2]==0.4.2",
+    "celery[redis]==5.7.0",
+    "redis==8.2.0",
+]
+
+[tool.vercel]
+entrypoint = "app.main:app"
+
+[tool.vercel.scripts]
+# Runs on every Vercel build, after dependencies are installed: creates/updates the tables
+# (never drops data). Needs DATABASE_URL and JWT_SECRET_KEY in the build environment.
+build = "python -m alembic upgrade head"
 
 [tool.ruff]
 line-length = 100

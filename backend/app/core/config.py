@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     public_rate_limit_per_minute: int = 60
     public_status_cache_seconds: int = 30
 
+    # Only for hosts without Celery (e.g. Vercel): a scheduled call to
+    # /api/internal/run-due-checks must send "Authorization: Bearer <CRON_SECRET>".
+    cron_secret: str | None = Field(default=None, min_length=16)
+    # Set automatically by Vercel at runtime ("1"). There the client address is taken from
+    # X-Forwarded-For, which Vercel's edge overwrites with the real client IP.
+    vercel: bool = False
+
     scheduler_tick_seconds: int = 15
     scheduler_batch_size: int = 200
     min_check_interval_seconds: int = 30
