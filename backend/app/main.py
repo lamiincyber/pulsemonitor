@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
+from fastapi.responses import RedirectResponse
 
 from app.api.router import api_router
 from app.core.config import get_settings
@@ -49,6 +50,13 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_prefix)
+
+    # Opening the bare API address in a browser shows the docs instead of a 404.
+    @app.get("/", include_in_schema=False)
+    @app.get(settings.api_prefix, include_in_schema=False)
+    def root() -> RedirectResponse:
+        return RedirectResponse(f"{settings.api_prefix}/docs")
+
     app.openapi = lambda: _openapi_with_error_envelope(app)  # type: ignore[method-assign]
     return app
 

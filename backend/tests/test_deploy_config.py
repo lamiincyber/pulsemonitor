@@ -52,3 +52,10 @@ def test_pyproject_dependencies_match_requirements():
     }
     declared = set(tomllib.loads((root / "pyproject.toml").read_text())["project"]["dependencies"])
     assert declared == pinned
+
+
+def test_bare_api_address_redirects_to_docs(client):
+    for path in ("/", "/api"):
+        response = client.get(path, follow_redirects=False)
+        assert response.status_code == 307
+        assert response.headers["location"] == "/api/docs"
