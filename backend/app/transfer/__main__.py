@@ -1,6 +1,7 @@
 """Copy one account (user, services, history, incidents, notifications) to another database.
 
-    TARGET_DATABASE_URL=... python -m app.transfer --email voce@empresa.com [--without-demo]
+    python -m app.transfer --email voce@empresa.com --clipboard [--without-demo]
+    TARGET_DATABASE_URL=... python -m app.transfer --email voce@empresa.com
 
 Source: DATABASE_URL from backend/.env (your local database).
 Target: TARGET_DATABASE_URL (e.g. the Neon database used on Vercel): a URL or a whole pasted
@@ -13,6 +14,7 @@ The password hash is copied as is, so the account keeps the same password.
 
 import argparse
 import os
+import subprocess
 import sys
 from collections.abc import Iterable, Sequence
 from typing import Any
@@ -58,6 +60,12 @@ def _target_url(raw: str) -> str:
         if values.get(key):
             return values[key]
     return ""
+
+
+def _looks_like_postgres(url: str) -> bool:
+    return url.startswith(("postgres://", "postgresql://", "postgresql+psycopg://")) and (
+        "*" not in url
+    )
 
 
 def _revision(engine: Engine) -> str | None:
@@ -148,11 +156,36 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--without-demo", action="store_true", help="não copia os serviços demonstrativos"
     )
+    parser.add_argument(
+        "--clipboard",
+        action="store_true",
+        help="espera você copiar o bloco .env do Neon e lê da área de transferência (macOS)",
+    )
     args = parser.parse_args(argv)
 
-    target_url = _target_url(os.environ.get("TARGET_DATABASE_URL", ""))
-    if not target_url:
-        print("Defina TARGET_DATABASE_URL com o endereço do banco de destino.", file=sys.stderr)
+    if args.clipboard:
+        input(
+            "1. No Neon (Vercel → Storage → banco → aba .env.local), clique em 'Show secret'\n"
+            "   e depois em 'Copy Snippet'.\n"
+            "2. Volte aqui e aperte Enter. "
+        )
+        raw = subprocess.run(
+            ["/usr/bin/pbpaste"], capture_output=True, text=True, check=False
+        ).stdout
+    else:
+        raw = os.environ.get("TARGET_DATABASE_URL", "")
+    target_url = _target_url(raw)
+    if not _looks_like_postgres(target_url):
+        hint = (
+            " Os valores vieram mascarados (*****): clique em 'Show secret' antes de copiar."
+            if "*" in raw
+            else ""
+        )
+        print(
+            "O que foi copiado não contém um endereço PostgreSQL válido "
+            f"(DATABASE_URL_UNPOOLED ou DATABASE_URL).{hint} Nada foi alterado.",
+            file=sys.stderr,
+        )
         return 2
     source_url = get_settings().database_url
     if _normalize(target_url) == _normalize(source_url):
